@@ -141,8 +141,13 @@
         line 2..5:    A, B, C, P (four BPoints, one per line)
         output:       single line "<sign> <det_hex>".
                       sign is one of: POS / NEG / ZERO / NAN.
-        Coq mirror:   `inCircle_R` (ArcOrient.v:88), HAND-ROLLED native
-                      arithmetic (Phase 4 R-side; no b64 bridge yet).
+        Coq mirror:   `inCircle_R` (ArcOrient.v:88), via the extracted
+                      `b64_inCircle` (InCircle_b64_compute.v).  Naive binary64
+                      determinant: its sign is proved to match `inCircle_R`
+                      only for integer coordinates with |coord| <= 2^11
+                      (`b64_inCircle_B2R_sign_sound_small_int`).  Outside
+                      that window the printed sign is UNPROVEN; use
+                      INCIRCLE_EXACT (below) for Delaunay ground truth.
                       POS iff (A,B,C) is CCW AND P strictly inside the
                       circumscribed circle.  CW flips the sign.
 
@@ -584,6 +589,12 @@ let run_passes_through_filter () =
   let c  = parse_point (input_line stdin) in
   print_endline (bool_string (b64_passes_through_hot_pixel_compute p0 p1 c))
 
+let run_passes_through_exec () =
+  let p0 = parse_point (input_line stdin) in
+  let p1 = parse_point (input_line stdin) in
+  let c  = parse_point (input_line stdin) in
+  print_endline (bool_string (b64_passes_through_hot_pixel_exec p0 p1 c))
+
 let run_passes_through_halfopen () =
   let p0 = parse_point (input_line stdin) in
   let p1 = parse_point (input_line stdin) in
@@ -987,9 +998,12 @@ let run_edge_in_result () =
    Sign convention: positive iff (A, B, C) is CCW AND P is strictly inside
    the circumscribed circle.  For CW (A, B, C) the sign flips.
 
-   Soundness of the b64 sign to inCircle_R's sign (clean integer-regime
-   exactness, |coord| <= 2^12, since the determinant has no division) is
-   deferred -- docs/oracle-handroll-migration.md item 2. *)
+   Soundness of the b64 sign to inCircle_R's sign is proved only in the
+   integer regime |coord| <= 2^11 (InCircle_b64_exact.v:
+   `b64_inCircle_exact_for_small_int`, `b64_inCircle_B2R_sign_sound_small_int`;
+   docs/oracle-handroll-migration.md item 2, DONE).  Outside that window this
+   mode's sign is not certified; INCIRCLE_EXACT is (`b64_inCircle_exact_sound`,
+   all finite binary64). *)
 
 let incircle_sign_string (v : float) : string =
   if v <> v then "NAN"
@@ -1601,6 +1615,34 @@ let run_b64_seg_g () =
         | MO_Positive -> Printf.printf "POSITIVE %016Lx\n" (Int64.bits_of_float (mf_seg_g t))
         | MO_Negative -> Printf.printf "NEGATIVE %016Lx\n" (Int64.bits_of_float (mf_seg_g t))
         | MO_Exact | MO_Decline -> print_endline "DECLINE"
+      end
+    done
+  with End_of_file -> ()
+
+(* ----- B64_DECASTELJAU (claimId s1-b64-decasteljau-eval).  Extracted
+   B64_DeCasteljauEval.dc_eval: the guarded binary64 de Casteljau evaluator
+   (s = fl(1 - t); per node fl(fl(s x) + fl(t y)); n = #controls - 1 rounds).
+   Input per line: "t c0 c1 ... cn" -- t and every control as a 16-hex-digit
+   bit pattern (a line with only t has no controls).  Output, one line:
+     CERTIFIED <value bits>                   within dc_eval_certified's bound
+     DECLINE_EMPTY | DECLINE_DEGREE | DECLINE_NONFINITE | DECLINE_PARAM
+     | DECLINE_OVERFLOW_GUARD                 (checked in that order). *)
+let run_b64_decasteljau () =
+  let b h = Int64.float_of_bits (Int64.of_string ("0x" ^ h)) in
+  try
+    while true do
+      let line = String.trim (input_line stdin) in
+      if line <> "" then begin
+        match List.filter (fun w -> w <> "") (String.split_on_char ' ' line) with
+        | [] -> ()
+        | ht :: hcs ->
+            (match dc_eval (List.map b hcs) (b ht) with
+             | DC_Certified v -> Printf.printf "CERTIFIED %016Lx\n" (Int64.bits_of_float v)
+             | DC_DeclineEmpty -> print_endline "DECLINE_EMPTY"
+             | DC_DeclineDegree -> print_endline "DECLINE_DEGREE"
+             | DC_DeclineNonfinite -> print_endline "DECLINE_NONFINITE"
+             | DC_DeclineParam -> print_endline "DECLINE_PARAM"
+             | DC_DeclineGuard -> print_endline "DECLINE_OVERFLOW_GUARD")
       end
     done
   with End_of_file -> ()
@@ -4884,6 +4926,7 @@ let () =
        | "INTERSECT_POINT_FILTERED" -> run_intersect_point_filtered ()
        | "INTERSECT_POINT_XY"       -> run_intersect_point_xy ()
        | "PASSES_THROUGH_FILTER"    -> run_passes_through_filter ()
+       | "PASSES_THROUGH_EXEC"      -> run_passes_through_exec ()
        | "PASSES_THROUGH_HALFOPEN"  -> run_passes_through_halfopen ()
        | "HOLE_PRECISION_AUDIT"          -> run_hole_precision_audit ()
        | "HOLES_SURVIVE_PRECISION"       -> run_holes_survive_precision ()
@@ -4909,6 +4952,7 @@ let () =
        | "B64_FRESNEL"              -> run_b64_fresnel ()
        | "B64_CLOTHOID"             -> run_b64_clothoid ()
        | "B64_SEG_G"                -> run_b64_seg_g ()
+       | "B64_DECASTELJAU"          -> run_b64_decasteljau ()
        | "ARC_ARC_XY"               -> run_arc_arc_xy ()
        | "I_CIRCULAR"               -> run_i_circular ()
        | "HAUSDORFF_DIRECTED"       -> run_hausdorff_directed ()

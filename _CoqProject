@@ -42,6 +42,11 @@ theories/Azimuth.v
 # good set).  No MVT / Rolle / classic.  Discharges ClothoidResidual's
 # former H_mvt premise.  claimId: none.
 theories/RealMonotone.v
+# Unit-interval calculus for lint (FTC second form, reflection) and the
+# full-branch sign of the clothoid chord derivative.  Discharge
+# ClothoidResidual's former ClothoidFPrimePos premise.  claimId: none.
+theories/LipIntUnit.v
+theories/ClothoidFPrimeCore.v
 theories/ClothoidResidual.v
 theories/ClothoidDegenerate.v
 theories/ClothoidHalley.v
@@ -125,6 +130,10 @@ theories/FresnelSeries.v
 theories/SheetHenClothoidBounds.v
 theories/SheetHenClothoidFrames.v
 theories/SheetHenClothoidEgg.v
+# ADR-0007 EllipticEgg payload for host MkEllipse
+# (claimId 0007-ellipse-first-cook). Eccentric-anomaly interpolant,
+# rotated frame. Required by SheetHenCook. No Admitted.
+theories/SheetHenEllipseEgg.v
 # ADR-0007 sheet/hen/cook vocabulary, split (module-split gate): core
 # types/oracle/identity/noded/leftover-confluence/overlay/ddir. Required
 # by SheetHenCook. No Admitted.
@@ -134,7 +143,8 @@ theories/SheetHenCookCore.v
 theories/SheetHenCookConstructed.v
 # ADR-0007 sheet/hen/cook noding constructor vocabulary + QED∨QEX stops.
 # Host/pure-R. First cook scope is chord–chord, circular–circular
-# (MkCirc), clothoid–clothoid (MkClothoid), NURBS–NURBS (scope).
+# (MkCirc), clothoid–clothoid (MkClothoid), NURBS–NURBS (scope),
+# ellipse–ellipse (MkEllipse).
 # Does not remint CurveSegment / Dart / Hobby. No Admitted.
 # Umbrella re-export of SheetHenCookCore + SheetHenCookConstructed.
 theories/SheetHenCook.v
@@ -151,6 +161,10 @@ theories/ClothoidCookMkClothoid.v
 # nurbs_nurbs_not_first_scope ceiling retired. Tags Decline.
 # No MkNurbs / on_nurbs / silent MkCirc / MkChord. 3-axiom.
 theories/NurbsNurbsFirstCook.v
+# ADR-0007 ellipse×ellipse first-cook Hit (claimId 0007-ellipse-first-cook).
+# Host/pure-R. Locked MkEllipse pair; I_ok Hit / Empty + try_cook_hit
+# mint. Tags / mixed stay Decline. Not EllipseLength. 3-axiom.
+theories/EllipseCookMkEllipse.v
 # ADR-0007 host first-cook park (claimId 0007-host-first-cook-circ-chord).
 # Host/pure-R. Mixed circ×chord stays out of first_cook_scope. Named
 # QEX HostMixedHitTi / HostMixedHitSpan. Sidecar I_ok_mixed cited.
@@ -164,31 +178,34 @@ theories/SheetHenCookLoop.v
 # ρ bag-loop cook modulo the named LeftoverBagTermArm QEX
 # (claimId 0007-rho-modulo-qex). Host/pure-R. Inductive leftover
 # Hit-split + fuel iterator; pairwise leftover_width, not bag-sum
-# measure. Park stays LoopObligation. No Axiom / Parameter / stub.
+# measure. cook_loop is LoopDischarged (letter 6b, #954). No Axiom / Parameter / stub.
 theories/SheetHenCookLoopModulo.v
 # ρ leftover-bag term measure (claimId 0007-rho-bag-term-measure).
 # Host/pure-R. leftover_hit_pair count; LStepHit decreases; LStepDecline
-# idle. leftover_quad_width stays conserved. Park stays LoopObligation.
+# idle. leftover_quad_width stays conserved. cook_loop is LoopDischarged (letter 6b, #954).
 # NURBS belayed. No Axiom / Parameter / stub.
 theories/SheetHenCookLoopTerm.v
 # forall-bag letter 1 (claimId 0007-forall-bag, #816). Host/pure-R.
 # Support, window, bag, progress hit, step, noded. Invariant only.
 # Not LeftoverBagTermArm / LoopDischarged. No Axiom / Parameter / stub.
 theories/SheetHenBag.v
+# ADR-0007 MkEllipse vs the rho bag loop (claimId: none). Intake
+# declines MkEllipse; no realizing piece carries one. No Admitted.
+theories/EllipseBagIntake.v
 # Circ leftover bag for |H|=2 + noded G on the locked vesica
 # (claimId 0007-circ-leftover-two-hit). Host/pure-R. Reuses leftover-bag
-# shape (interior 𝓘 Hit / Decline idle). Locked measure 2→1→0. Parks ρ
-# stays LoopObligation. Not leftover_quad_width. No Axiom / Parameter / stub.
+# shape (interior 𝓘 Hit / Decline idle). Locked measure 2→1→0. Parks ρ;
+# cook_loop is LoopDischarged (letter 6b, #954). Not leftover_quad_width. No Axiom / Parameter / stub.
 theories/CircularCookLeftoverTwoHit.v
 theories/Adr0007NodingEpic.v
 # Parks ρ leftover-bag term (claimId 0007-rho-leftover-bag-term).
 # Host/pure-R. Named missing ctors LeftoverWidthDecreases /
-# LeftoverKissArm / LeftoverShareMintArm. LoopObligation stands.
+# LeftoverKissArm / LeftoverShareMintArm. cook_loop is LoopDischarged (letter 6b, #954).
 # Sibling QED stays sibling. No Axiom / Parameter / stub.
 theories/HostRhoLeftoverBagTerm.v
 # Parks ρ modulo kiss / share-mint (claimId 0007-rho-modulo-kiss-share).
 # Host/pure-R. Named missing ctors ModuloKissStep / ModuloShareMintStep.
-# leftover_bag_step stays Hit-or-Decline. LoopObligation stands.
+# leftover_bag_step stays Hit-or-Decline. cook_loop is LoopDischarged (letter 6b, #954).
 # Sibling modulo-iter / LeftoverKissArm stay sibling. No Axiom / Parameter / stub.
 theories/HostRhoModuloKissShare.v
 # NodingNG chord-lane product face: 𝓘 + one cook step on one sheet.
@@ -385,6 +402,10 @@ theories/VecMVI.v
 # Heading-interpolating N-arc spline of a clothoid window within
 # (b-a)^3/(8 A^2 N^2); end not interpolated. claimId 0007-clothoid-arc-spline.
 theories/ClothoidArcSpline.v
+# The arc spline realised as chords: Hausdorff budget
+# (b-a)^3/(8 A^2 N^2) + r_max (1 - cos(step/2)).
+# claimId 0007-clothoid-arc-spline-chords.
+theories/ClothoidArcChords.v
 # W1 curve-ring winding (signed visual-angle sum). claimId 0007-curve-ring-wind.
 # Headline wind_integer. Not the ray-crossing count in WindingNumber.v.
 # Does not flip RNG_JordanUncond.
@@ -459,10 +480,10 @@ theories/SheetHenNodedOv.v
 theories/SheetHenNodedOvGap.v
 # Letter 6a-ii. claimId none. Headline: bag_run_arm_noded.
 # CookLoopRho := rho_loop_discharged. Confluence conjunct is 6a-iii.
-# cook_loop_status stays LoopObligation. 3-axiom. No Admitted.
+# cook_loop_status is LoopDischarged (letter 6b, #954). 3-axiom. No Admitted.
 theories/SheetHenRhoLoop.v
 # Letter 6a-iii. claimId none. Headline: run_vset_determined.
-# cook_loop_rho_holds discharges CookLoopRho. cook_loop_status stays LoopObligation.
+# cook_loop_rho_holds discharges CookLoopRho. cook_loop_status is LoopDischarged (letter 6b, #954).
 # 3-axiom. No Admitted.
 theories/SheetHenRhoConf.v
 # Letter 6a-iii fixture. claimId none. pick_bag and pick_rev on three chords.
@@ -508,3 +529,10 @@ theories/LnIvt.v
 # Winding fixtures only (five sample rings). No local-constancy or convex-class
 # headline. 3-axiom. No Admitted.
 theories/CurveRingWindFixtures.v
+# qed chain: qedinterval -> qedpoly -> qedroots (stdlib only, 3-axiom, no Admitted).
+# Packaged as rocq-qed-roots (packaging/rocq-qed-roots). Sturm/Cauchy index: OPEN.
+theories/QedPoly.v
+theories/QedInterval.v
+theories/QedRoots.v
+theories/QedRootsRefute.v
+theories/QedRootsExamples.v

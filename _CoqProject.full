@@ -275,6 +275,11 @@ theories/RealMonotone.v
 # RealMonotone.deriv_pos_strict_incr (no equality-form MVT).  Listed here too
 # so the per-theorem Print Assumptions audit (scripts/audit_axioms.sh) checks
 # it against the three-axiom allowlist.  No Admitted, no Axiom, no Parameter.
+# Unit-interval calculus for lint (FTC second form, reflection) and the
+# full-branch sign of the clothoid chord derivative.  Discharge
+# ClothoidResidual's former ClothoidFPrimePos premise.  claimId: none.
+theories/LipIntUnit.v
+theories/ClothoidFPrimeCore.v
 theories/ClothoidResidual.v
 # Koc (2015) compound-curve railway alignment core: system-2000<->local frame
 # round-trips + isometry, clothoid end conditions (theta' = k, theta(L)=L/2R),
@@ -2622,10 +2627,10 @@ theories/SheetHenNodedOv.v
 theories/SheetHenNodedOvGap.v
 # Letter 6a-ii. claimId none. Headline: bag_run_arm_noded.
 # CookLoopRho := rho_loop_discharged. Confluence conjunct is 6a-iii.
-# cook_loop_status stays LoopObligation. 3-axiom. No Admitted.
+# cook_loop_status is LoopDischarged (letter 6b, #954). 3-axiom. No Admitted.
 theories/SheetHenRhoLoop.v
 # Letter 6a-iii. claimId none. Headline: run_vset_determined.
-# cook_loop_rho_holds discharges CookLoopRho. cook_loop_status stays LoopObligation.
+# cook_loop_rho_holds discharges CookLoopRho. cook_loop_status is LoopDischarged (letter 6b, #954).
 # 3-axiom. No Admitted.
 theories/SheetHenRhoConf.v
 # Letter 6a-iii fixture. claimId none. pick_bag and pick_rev on three chords.
@@ -2704,6 +2709,15 @@ theories/ArcChordSubdivision.v
 # (max_sagitta_nonneg, arcs_of_nil/_cons/_segment_chord/_segment_arc,
 # forward corollary).  No Admitteds; no classical-prop pulls.
 theories/ArcOverlay.v
+# Directed-approximation probe (docs/directed-approximation-2026-11.md).
+theories/DirectedApprox.v
+theories/ArcOverlayDirected.v
+# Arc overlay restated as region closeness: chord overlay = curved-region
+# overlay (segment-parity model) outside the max_sagitta band, minor arcs;
+# minor premise shown necessary.  Replaces the refuted curve-closeness
+# conclusion of ArcOverlay.  3-axiom.
+theories/ArcOverlayRegion.v
+theories/ArcSBiarcWitness.v
 
 # IVT gap closure: chord_crosses_arc_circle_implies_circle_intersection.
 # Defines chord_point (parametric chord at t in [0,1]) and
@@ -2791,6 +2805,13 @@ theories/CurvedOpObligation.v
 # Never OverlayNGCurved.  Two-body kiss ≠ self-kiss (#678); ≠ CircGamma; ≠ G1.
 theories/CurvedKissObligation.v
 theories/RelateTouchDiscs.v
+# CRV-TOUCH acceptance (spec-crv-touch.md): exact-Q tangency oracle on
+# rational input eggs, sigma Ext/Int certificate, reuse on Q equality,
+# coincident circles Decline before the tangency point, span-checked Hit
+# via a + b*sqrt(D) signs.  R bridge: sigma Ext -> disks_touch, Int ->
+# disk_covers.  Witnesses A1-A9 by vm_compute.  Not a noder / cook step /
+# ADR-0006 keyword.  Full-only: imports OverlayTouchRow.
+theories/CrvTouchKiss.v
 # General circular noding rung 1: splitting an arc at an N-AA node is sound,
 # witness-scoped on the DISC_OVERLAY locked fixture — child cut-chord side
 # tests = px-trichotomy at the node (chord-sign form, no atan2), cover and
@@ -2944,6 +2965,10 @@ theories/FresnelSeries.v
 theories/SheetHenClothoidBounds.v
 theories/SheetHenClothoidFrames.v
 theories/SheetHenClothoidEgg.v
+# ADR-0007 EllipticEgg payload for host MkEllipse
+# (claimId 0007-ellipse-first-cook). Eccentric-anomaly interpolant,
+# rotated frame. Required by SheetHenCook. No Admitted.
+theories/SheetHenEllipseEgg.v
 # ADR-0007 sheet/hen/cook vocabulary, split (module-split gate): core
 # types/oracle/identity/noded/leftover-confluence/overlay/ddir. Required
 # by SheetHenCook. No Admitted.
@@ -2956,7 +2981,8 @@ theories/ClothoidChordRho.v
 theories/SheetHenCookConstructed.v
 # ADR-0007 sheet/hen/cook noding constructor vocabulary + QED∨QEX stops.
 # Host/pure-R. First cook scope is chord–chord, circular–circular
-# (MkCirc), clothoid–clothoid (MkClothoid), NURBS–NURBS (scope).
+# (MkCirc), clothoid–clothoid (MkClothoid), NURBS–NURBS (scope),
+# ellipse–ellipse (MkEllipse).
 # Does not remint
 # CurveSegment / Dart / Hobby. No Admitted. Status stays Accepted.
 # Umbrella re-export of SheetHenCookCore + SheetHenCookConstructed.
@@ -2974,6 +3000,10 @@ theories/ClothoidCookMkClothoid.v
 # nurbs_nurbs_not_first_scope ceiling retired. Tags Decline.
 # No MkNurbs / on_nurbs / silent MkCirc / MkChord. 3-axiom.
 theories/NurbsNurbsFirstCook.v
+# ADR-0007 ellipse×ellipse first-cook Hit (claimId 0007-ellipse-first-cook).
+# Host/pure-R. Locked MkEllipse pair; I_ok Hit / Empty + try_cook_hit
+# mint. Tags / mixed stay Decline. Not EllipseLength. 3-axiom.
+theories/EllipseCookMkEllipse.v
 # ADR-0007 host first-cook park (claimId 0007-host-first-cook-circ-chord).
 # Host/pure-R. Mixed circ×chord stays out of first_cook_scope. Named
 # QEX HostMixedHitTi / HostMixedHitSpan. Sidecar I_ok_mixed cited.
@@ -2988,31 +3018,34 @@ theories/SheetHenDonutBag.v
 # ρ bag-loop cook modulo the named LeftoverBagTermArm QEX
 # (claimId 0007-rho-modulo-qex). Host/pure-R. Inductive leftover
 # Hit-split + fuel iterator; pairwise leftover_width, not bag-sum
-# measure. Park stays LoopObligation. No Axiom / Parameter / stub.
+# measure. cook_loop is LoopDischarged (letter 6b, #954). No Axiom / Parameter / stub.
 theories/SheetHenCookLoopModulo.v
 # ρ leftover-bag term measure (claimId 0007-rho-bag-term-measure).
 # Host/pure-R. leftover_hit_pair count; LStepHit decreases; LStepDecline
-# idle. leftover_quad_width stays conserved. Park stays LoopObligation.
+# idle. leftover_quad_width stays conserved. cook_loop is LoopDischarged (letter 6b, #954).
 # NURBS belayed. No Axiom / Parameter / stub.
 theories/SheetHenCookLoopTerm.v
 # forall-bag letter 1 (claimId 0007-forall-bag, #816). Host/pure-R.
 # Support, window, bag, progress hit, step, noded. Invariant only.
 # Not LeftoverBagTermArm / LoopDischarged. No Axiom / Parameter / stub.
 theories/SheetHenBag.v
+# ADR-0007 MkEllipse vs the rho bag loop (claimId: none). Intake
+# declines MkEllipse; no realizing piece carries one. No Admitted.
+theories/EllipseBagIntake.v
 # Circ leftover bag for |H|=2 + noded G on the locked vesica
 # (claimId 0007-circ-leftover-two-hit). Host/pure-R. Reuses leftover-bag
-# shape (interior 𝓘 Hit / Decline idle). Locked measure 2→1→0. Parks ρ
-# stays LoopObligation. Not leftover_quad_width. No Axiom / Parameter / stub.
+# shape (interior 𝓘 Hit / Decline idle). Locked measure 2→1→0. Parks ρ;
+# cook_loop is LoopDischarged (letter 6b, #954). Not leftover_quad_width. No Axiom / Parameter / stub.
 theories/CircularCookLeftoverTwoHit.v
 theories/Adr0007NodingEpic.v
 # Parks ρ leftover-bag term (claimId 0007-rho-leftover-bag-term).
 # Host/pure-R. Named missing ctors LeftoverWidthDecreases /
-# LeftoverKissArm / LeftoverShareMintArm. LoopObligation stands.
+# LeftoverKissArm / LeftoverShareMintArm. cook_loop is LoopDischarged (letter 6b, #954).
 # Sibling QED stays sibling. No Axiom / Parameter / stub.
 theories/HostRhoLeftoverBagTerm.v
 # Parks ρ modulo kiss / share-mint (claimId 0007-rho-modulo-kiss-share).
 # Host/pure-R. Named missing ctors ModuloKissStep / ModuloShareMintStep.
-# leftover_bag_step stays Hit-or-Decline. LoopObligation stands.
+# leftover_bag_step stays Hit-or-Decline. cook_loop is LoopDischarged (letter 6b, #954).
 # Sibling modulo-iter / LeftoverKissArm stay sibling. No Axiom / Parameter / stub.
 theories/HostRhoModuloKissShare.v
 # NodingNG chord-lane product face: 𝓘 + one cook step on one sheet.
@@ -3124,6 +3157,10 @@ theories/VecMVI.v
 # Heading-interpolating N-arc spline of a clothoid window within
 # (b-a)^3/(8 A^2 N^2); end not interpolated. claimId 0007-clothoid-arc-spline.
 theories/ClothoidArcSpline.v
+# The arc spline realised as chords: Hausdorff budget
+# (b-a)^3/(8 A^2 N^2) + r_max (1 - cos(step/2)).
+# claimId 0007-clothoid-arc-spline-chords.
+theories/ClothoidArcChords.v
 # ADR-0007 first-slice intake walker (IntakeWalker). Tagged CST →
 # SHC bag | Intake Decline. Reuses MkChord / MkCirc / MkClothoid.
 # Host/pure-R. Grammar pin: grammars-v4 #4997. No new oracle
@@ -3913,11 +3950,27 @@ theories-flocq/B64_AbsErr.v
 # S1: binary64 Horner kernel (evaluation error vs the same coefficients exact)
 # and its degree-15 reduced-sine instance (<= 2^-52).  claimId s1-b64-horner.
 theories-flocq/B64_Horner.v
+# S1 closed forms on the Horner kernel and the Bezier lane: gamma_{2n} Horner
+# bound (claimId s1-b64-horner-gamma); RNE de Casteljau forward error bound,
+# gamma_n(kappa) form, s = fl(1-t) corollary (s1-b64-decasteljau); dcR is the
+# Bernstein sum and the Horner-vs-de-Casteljau bound comparison on (1-2t)^n
+# (s1-b64-bezier-stability).  Docs: docs/b64-curve-eval-error-bounds-2026-11.md.
+theories-flocq/B64_HornerGamma.v
+theories-flocq/B64_DeCasteljau.v
+theories-flocq/B64_BezierStability.v
+# S1 guarded extractable de Casteljau entry point (dc_eval) and its soundness
+# (dc_eval_certified, claimId s1-b64-decasteljau-eval); extracted as the
+# B64_DECASTELJAU oracle mode.
+theories-flocq/B64_DeCasteljauEval.v
 theories-flocq/B64_SinPoly.v
 # S2: binary64 sine, |x| <= 10, error <= 2^-49 (Sterbenz mod-pi reduction +
 # degree-21 Horner).  claimId s2-b64-sin.
 theories-flocq/B64_Sin.v
 theories-flocq/B64_SinRel.v
+theories-flocq/B64_SegGRel.v
+theories-flocq/B64_SegGDiv.v
+theories-flocq/B64_SegGPolicy.v
+theories-flocq/B64_SegGWire.v
 theories-flocq/B64_CosPoly.v
 theories-flocq/B64_Cos.v
 theories-flocq/B64_ArcPoint.v
@@ -3944,6 +3997,7 @@ theories-flocq/ClothoidResidual_b64_exact.v
 # See docs/clothoid-open-questions-triage.md section 13.
 theories-flocq/ClothoidHalley_b64.v
 theories-flocq/Orient_b64_exact_full.v
+theories-flocq/Orient_b64_R2.v
 # Phase 1 first slice: binary64 segment-pair intersection predicate built
 # on top of Stage A filter.  Five-valued result (None / Point / Collinear /
 # Nan / Uncertain).  Ships the predicate, structural lemmas (decidability,
@@ -4232,6 +4286,10 @@ theories-flocq/DivRoundPow2_b64.v
 # Composes DivRoundPow2's mult/div pow2 exactness around the unit-grid integer
 # rounding.  Depends on HotPixel_b64 + DivRoundPow2_b64.
 theories-flocq/SnapRoundingScale_b64.v
+# Executable rational (Q) twin of snap_round / passes_through_hot_pixel_closed
+# at any positive rational scale, with Qed reflection lemmas; extracted to
+# OCaml for tools/klic-demo (tools/klic-demo/rocq/Extract_HotPixel_Q.v).
+theories-flocq/HotPixel_Q_exec.v
 # Phase 2 milestone 4 (Slice 13): topological correctness of snap-rounding.
 # Shared-hot-pixel preservation (the provable local kernel of the audit doc's
 # share_point => shared-vertex conjunct) on the R-side and binary64, plus a
@@ -4265,6 +4323,12 @@ theories-flocq/PassesThrough_b64_compute.v
 # the exact-real spec (compute=true, spec=false on an oracle-confirmed sub-ulp
 # tangency witness).  Promotes docs/oracle-soundness-finding.md to a Qed.
 theories-flocq/PassesThrough_b64_compute_unsound.v
+theories-flocq/PassesThrough_b64_c2_counterexample.v
+theories-flocq/PassesThrough_b64_conservative.v
+theories-flocq/PassesThrough_b64_conservative_replay.v
+theories-flocq/PassesThrough_b64_c2_qex_record.v
+theories-flocq/PassesThrough_b64_executable.v
+theories-flocq/PassesThrough_b64_executable_replay.v
 # Issue #66 guard-discharge audit (round 2, item 1): machine-checked witness
 # that snap-rounding to the integer grid can CREATE a horizontal dart from a
 # non-horizontal input pair (0 and 1/2 both round-to-nearest-even to 0). So
@@ -4322,6 +4386,7 @@ theories-flocq/PassesThrough_b64_spec_symmetric.v
 theories-flocq/PassesThrough_b64_grid_core.v
 theories-flocq/PassesThrough_b64_grid_bounds.v
 theories-flocq/PassesThrough_b64_grid_complete.v
+theories-flocq/DirectedApprox_b64.v
 theories-flocq/PassesThrough_b64_grid_gap_kernel.v
 theories-flocq/PassesThrough_b64_grid_separation.v
 theories-flocq/PassesThrough_b64_grid_exact.v
@@ -4405,6 +4470,11 @@ theories-flocq/ExtractFacesBridge.v
 # theorem under three named hypotheses (JCT, DCEL, semantic bridge).
 # Mirrors hobby_theorem_4_1_conditional's Phase 2 pattern.
 theories-flocq/OverlayCorrectness.v
+# overlay_ng_correct_guarded: H1 of overlay_ng_correct_conditional restated
+# with the JCT guards (taut, core-nodup, horizontal-free, >= 4 points; point
+# off-ring, ray avoids vertices) and discharged from taut_seam_at /
+# parity_seam_offring_taut.  H2, H_bridge stay open.  Reals + classic.
+theories-flocq/OverlayCorrectnessGuarded.v
 
 
 # Witness test: the on-grid passes-through (C1) machinery exercised on a
@@ -4466,6 +4536,12 @@ theories/ClothoidSheet.v
 # interior and the JCT seam (JCTEscapeDescentHolds). 3-axiom.
 theories/SheetRingPipStmt.v
 theories/SheetRingPip.v
+# lane shear, the horizontal guard dropped: a small vertical shear keeps the
+# east-ray parity edge by edge (cross product is det-1 invariant; vertices at
+# p's height sit strictly west under ray_avoids_vertices) and makes the ring
+# horizontal-free, so parity_seam_offring_taut transports back.  The off-ring
+# Jordan seam holds for every taut, core-nodup ring.  3-axiom.
+theories/JCTShearLift.v
 # lane snyder (#970)
 # Snyder 1987 spherical Mercator, exp form of (7-2), atan3 inverse.
 # claimId snyder-merc-sphere. 3-axiom. No Admitted.
@@ -4508,8 +4584,9 @@ theories-flocq/B64_Priest_FES_counterexample.v
 # exact.  QEX: cancel-only fails on Priest input; carry_clean fails when one
 # input is only nonoverlapping.  Core slice QED: carry_clean on block-shaped
 # input is deletion + exact doubling (carry_clean_priest_core); fewer FLOPS
-# than Compress (comparisons not counted).  OPEN: the two-part FP bridge
-# (fes_priest_carry_pattern, fes_priest_reduction_nonoverlap), the target.
+# than Compress (comparisons not counted).  The two-part FP bridge
+# (fes_priest_carry_pattern, fes_priest_reduction_nonoverlap) and the target
+# are proved in B64_CarryCleanTarget.v (below).
 theories-flocq/B64_CarryClean.v
 # carry_clean bridge, rung 2: three components in total (two TwoSums).  Both
 # bridge parts and the target are proved there (fes_carry_bridge_rung2,
@@ -4547,3 +4624,67 @@ theories-flocq/B64_CarryCleanLadder.v
 # ladder; a tie at step 5 is carried through step 6.  Seven or more stay OPEN
 # (this supersedes the rung-4 entry's "six or more" line above).
 theories-flocq/B64_CarryCleanRung5.v
+# one-bit overlap of the raw Fast-Expansion-Sum output, totals <= 6: the
+# rung decompositions plus two alignment facts (twin/anti components are
+# +-2^c; the element before an anti pair is a multiple of it).
+theories-flocq/B64_CarryCleanOneBit.v
+# one-bit overlap at total 7, the first two-tie total: the block-layered
+# state of B64_CarryCleanOneBit run to step 7; also the carry pattern,
+# reduction and carry_clean target at 7.
+theories-flocq/B64_CarryCleanSeven.v
+# carry_clean target at every length (#1015, promoted from the #1012/#1014
+# probes): the cascade tail bound in the FLX model and its binary64
+# realization (one probe file, split by the module split gate), the N/T/P
+# cascade invariant on the actual run, and zero-input elimination plus
+# pattern uniqueness, which discharge both bridge Definitions of
+# B64_CarryCleanCore.  carry_clean_priest_target_proved supersedes the <= 7
+# rungs above as the general statement; they stay as evidence.
+theories-flocq/B64_CarryCleanTailModel.v
+theories-flocq/B64_CarryCleanTailBound.v
+theories-flocq/B64_CarryCleanCascade.v
+theories-flocq/B64_CarryCleanTarget.v
+# Stage D rebuilt on carry_clean, with no dependence on the refuted
+# fast_expansion_sum_strong_nonoverlap_headline.  NonoverlapSign: the sign of
+# a nonoverlapping chain in descending magnitude order is the sign of its
+# leading component (real core; QEX: without the order it fails, [-4; 1; 8]).
+# CarryCleanSign: carry_clean (fast_expansion_sum e f) on Priest input is
+# descending, nonoverlapping and exact, so its sign is that of e + f.
+# Orient_b64_expansion_cc: Dekker pairs are Priest chains; the carry_clean
+# overflow margin follows from |coord| <= 2^507; the carry_clean orient2d
+# expansion has the sign of cross_R_BP.  Orient_b64_stage_d_cc: the Stage D
+# decoders on carry_clean and their soundness (supersede the conditional
+# Orient_b64_stage_d theorems).
+theories-flocq/B64_NonoverlapSign.v
+theories-flocq/B64_CarryCleanSign.v
+theories-flocq/Orient_b64_expansion_cc.v
+theories-flocq/Orient_b64_stage_d_cc.v
+# Stage D on a common binary grid (n * 2^k, one k, |n| < 2^52,
+# -484 <= k <= 426): the grid alone implies the coordinate domain and every
+# per-operation hypothesis (exact differences, Dekker overflow safety, Dekker
+# no-underflow).  QEX: the magnitude bound alone gives neither exactness
+# (1 - 2^-60) nor no-underflow (2^-600 coordinates).
+theories-flocq/Orient_b64_grid_cc.v
+# qed chain: qedinterval -> qedpoly -> qedroots (stdlib only, 3-axiom, no Admitted).
+# Packaged as rocq-qed-roots (packaging/rocq-qed-roots). Sturm/Cauchy index: OPEN.
+theories/QedPoly.v
+theories/QedInterval.v
+theories/QedRoots.v
+theories/QedRootsRefute.v
+theories/QedRootsExamples.v
+# Allowlist-clean real analysis, moved from the Alpöge audit probes
+# (docs/h1-vacuity; docs/attacks/2026-11-22-alpoge-theories-readiness.md).
+# exp from its E1 series, the IVT logarithm Lc and power rpc (Stdlib ln /
+# Rpower / exp_increasing print classic); the tagged-partition integral RInt /
+# RIntInf of #1047 with Chasles, a bisection MVT, FTC and change of variables;
+# its applications (Lc' = 1/y, window and kernel integrals); integrable =>
+# bounded and the y = e^u change of variables for a merely integrable
+# integrand.  3-axiom.  claimId: none.
+theories/ExpSeriesClean.v
+theories/LogRpowClean.v
+theories/TaggedIntegral.v
+theories/TaggedIntegralApps.v
+theories/TaggedIntegralChange.v
+# Icc 1..m index shift and the max(x0, x1+1) tail.  claimId: none.
+theories/LiftIndex.v
+# Degeneration arithmetic: character-sum cancellation, odd torsion, theta split.  claimId: none.
+theories/DegenerationArith.v

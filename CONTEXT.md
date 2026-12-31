@@ -1,3 +1,4 @@
+<!-- doc-kind: guide -->
 # NetTopologySuite.Proofs
 
 A Rocq/Coq proof corpus accompanying NetTopologySuite, plus the differential
@@ -235,7 +236,7 @@ Locked `exists b e` τ=μ (`SqlMmSignedTag.v : ticket_sqlmm_tau_mu_qed_or_qex` L
 `intake_rho` is egg-aware on CS, not `cst_prod_tag`, not park ρ.
 Geodesic bags MkChord (τ=LINESTRING, `cst_prod_tag` None). Spiral Declines.
 κ 2/8 or none (`SqlMmSignedTag.v : ticket_sqlmm_signed_tag_qed_or_qex` LEFT).
-Emit / WKT parse stay QEX (`SqlMmSignedTag.v : ticket_sqlmm_factory_emit_qed_or_qex` RIGHT). Production-level τ=π on closed CIRCULARSTRING text stays QEX (`SqlMmSignedTag.v : sqlmm_tau_eq_pi_fullspan_cs_missing`).
+Emit / WKT parse stay QEX (claimId `0007-sqlmm-signed-tag`; `SqlMmSignedTag.v : ticket_sqlmm_factory_emit_qed_or_qex` RIGHT). Production-level τ=π on closed CIRCULARSTRING text stays QEX (`SqlMmSignedTag.v : sqlmm_tau_eq_pi_fullspan_cs_missing`).
 _Avoid_: ∀-mapper on all CSTs, Circle-as-18, compound-as-τ,
 park-ρ remint, new oracle keyword
 
@@ -312,7 +313,7 @@ Hausdorff *k*·*d*; AngleStep/SegmentCount convert after placement from
 placed radius, else `ID_ToleranceKindUnsupported`. Year-1 certificates:
 `carrier_intake_certified`, `carrier_emit_parse_id`.
 
-**Non-goals.** No DWG parsing in the corpus. No 3D. No rendering semantics for fonts beyond outlines and winding. No claim of round-trip fidelity to CAD; the bridge is one-way, CAD to GIS, through linearization and certified eggs.
+**Non-goals.** No DWG parsing in the corpus. No 3D. No rendering semantics for fonts beyond outlines and winding. No claim of round-trip fidelity to CAD; the bridge is one-way, CAD to GIS, through linearization and certified eggs. **Bézier is outside SQL/MM Part 3 (#863).** No ST_Curve subtype is a Bézier, and none is in the expansion backlog. JTS lists Bézier as a separate non-SQL/MM profile (`PRF-BEZIER`, locationtech/jts #1195). A Bézier fits SQL/MM only as an ST_NURBSCurve with one clamped span and unit weights (`NurbsBezierSpan.v : a41_eq_definition_bz`, claimId `0007-nurbs-bezier-span`). So font vectorization does not wait on #615. TrueType and CFF glyphs reach GIS through this bridge: linearize to a linear `Polygon` or `MultiPolygon` and decide counters by nonzero winding ([`tools/cad/survey/font.json`](tools/cad/survey/font.json), fixture [`tools/cad/fixtures/truetype_e.json`](tools/cad/fixtures/truetype_e.json)). SHX stroke fonts in DWG/DXF draw only lines and bulge arcs, which LineString and CircularString already carry.
 
 ### Exact curves
 
@@ -535,9 +536,9 @@ _Avoid_: vertex (the owned point), dart (a coordinate pair)
 
 **Egg**:
 An interpolant `γ : [0,1] → S` of a named class.
-First cook: `SheetHenCook.v : first_cook_scope_chord_chord` /
-`circular_egg_first_cook_scope` / `clothoid_egg_first_cook_scope` / `nurbs_nurbs_first_cook_scope` IN;
-mixed/ellipse/sin/geodesic/spiral QEX.
+First cook: `SheetHenCookCore.v : first_cook_scope_chord_chord` /
+`circular_egg_first_cook_scope` / `clothoid_egg_first_cook_scope` / `nurbs_nurbs_first_cook_scope` / `ellipse_ellipse_first_cook_scope` IN;
+mixed/sin/geodesic/spiral QEX.
 _Avoid_: CurveSegment (`ExactCurveEpic508.v : ticket_508_carrier_qed_or_qex` LEFT: year-1 `CSChord | CSArc`)
 
 **Chicken**:
@@ -554,8 +555,8 @@ _Avoid_: noder (the full loop), snap-rounding (not 𝓘), kiss (for a shared end
 
 **Parks ι / ρ / Γ**:
 `CircularCook.v : ticket_64_circ_gamma_qed_or_qex` LEFT (CircGammaDischarged / MkCirc).
-ι / ρ stay named QEX (`SidecarCircIotaArm.v : ticket_0007_iota_arm_qed_or_qex`;
-`SheetHenCookLoop.v : leftover_bag_term_arm_missing`).
+ι stays named QEX (`SidecarCircIotaArm.v : ticket_0007_iota_arm_qed_or_qex`);
+ρ is QED via `CookLoopRho` (`SheetHenRhoConf.v : cook_loop_rho_holds`, letter 6b).
 _Avoid_: reminting sidecar `I_ok_circ` as host Γ
 
 **NodingNG (chord)**:
@@ -597,8 +598,8 @@ only; host cook is `MkCirc` (`0007-gamma-mkcirc`).
 _Avoid_: sidecar as host MkCirc, `I_ok_circ` remint
 
 **Elliptic egg (sidecar)**:
-`SidecarEllipticEgg.v : ticket_0007_elliptic_egg_qed_or_qex`. Host
-Decline; #508 ellipse length stays metric.
+`SidecarEllipticEgg.v : ticket_0007_elliptic_egg_qed_or_qex`. Tag Declines; host `MkEllipse` is first cook
+(`EllipseCookMkEllipse.v : ticket_0007_ellipse_first_cook_qed_or_qex`); #508 ellipse length stays metric.
 _Avoid_: EllipseLength noding, Campaign I
 
 **GeodesicString egg (sidecar)**:

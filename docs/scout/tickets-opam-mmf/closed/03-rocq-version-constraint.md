@@ -1,3 +1,8 @@
+<!-- doc-kind: finding
+date: 2026-08-24
+Provenance: pre-ratchet
+Theorems: none — pre-ratchet record; anchors in the body are not re-checked
+-->
 # Decide the Rocq version constraint
 
 **Type:** grilling · **Map:** [An MMF release bar for the opam packages](../../map-opam-mmf-release-bar.md)
@@ -152,3 +157,5 @@ for a published claim and it tests only the pinned 9.2.0. If 9.1 reach is
 wanted, it is earned the same way as 9.3: a CI job plus a published
 `+rocq9.1` version. Recording it here so nobody later reads `>= 9.2` as
 evidence that 9.1 fails.
+
+> Superseded-by: docs/scout/tickets-opam-mmf/closed/09-version-matrix.md
