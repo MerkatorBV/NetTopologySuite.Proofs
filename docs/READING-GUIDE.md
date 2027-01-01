@@ -1,3 +1,4 @@
+<!-- doc-kind: guide -->
 # Reading guide — who reads what
 
 The corpus's docs cover several actors with different reading needs.
@@ -60,13 +61,9 @@ and is not the curve.
   3. [`theories/ArcOrient.v`](../theories/ArcOrient.v), [`theories/ArcIntersect.v`](../theories/ArcIntersect.v),
      [`theories/ArcHotPixel.v`](../theories/ArcHotPixel.v) file headers — the R-side arc
      predicates.
-  4. `theories-flocq/ArcOrient_b64.v`,
-     `theories-flocq/ArcIntersect_b64.v`,
-     `theories-flocq/ArcHotPixel_b64.v` file headers — the binary64
-     mirrors. (NB: the live b64 arc files are
-     [`theories-flocq/ArcCircle_b64_compute.v`](../theories-flocq/ArcCircle_b64_compute.v) and
-     [`theories-flocq/ArcPixel_b64_compute.v`](../theories-flocq/ArcPixel_b64_compute.v); the three names
-     above are stale.)
+  4. [`theories-flocq/ArcCircle_b64_compute.v`](../theories-flocq/ArcCircle_b64_compute.v) and
+     [`theories-flocq/ArcPixel_b64_compute.v`](../theories-flocq/ArcPixel_b64_compute.v) file headers —
+     the binary64 arc mirrors.
 
 The curve-awareness proof needs and their status across issues #64–#69
 are triaged in [`../TRIAGE_NTS_JTS_ISSUES.md`](../TRIAGE_NTS_JTS_ISSUES.md) (umbrella) and the
@@ -578,7 +575,7 @@ The repository has two source directories:
   directory split is about which CI runner builds the file (host vs
   container), not about which proof standard it meets.
 
-The host lane builds the 195 modules in `_CoqProject`, the foundational `theories/` layer; the container `_CoqProject.full` builds the entire corpus (790 registered modules — 674 registered under `theories/`, 116 registered under `theories-flocq/`).
+The host lane builds the 206 modules in `_CoqProject`, the foundational `theories/` layer; the container `_CoqProject.full` builds the entire corpus (843 registered modules — 698 registered under `theories/`, 145 registered under `theories-flocq/`).
 
 **Status.** The foundational layer (real-number, vector, distance,
 orientation, segment, bbox, triangle, convex, lex-order, plus their
@@ -750,8 +747,8 @@ for Scholar Sam / Tech-Lead Tess / Joost the BDFL paths.
   proofs don't reach: floating-point rounding, exceptions, performance,
   cross-platform consistency, interaction with the rest of the runtime.
 - This is **not** complete. Current coverage is over 7,600 Qed-closed
-  theorems across 790 registered modules — 674 registered under `theories/`,
-  116 registered under `theories-flocq/` (195 of them modules in `_CoqProject`
+  theorems across 843 registered modules — 698 registered under `theories/`,
+  145 registered under `theories-flocq/` (206 of them modules in `_CoqProject`
   as the host foundational target). There are **no
   `Admitted` theorems today** — both the counterexample and
   deferred-proof registries are empty (see the registries and
@@ -769,7 +766,7 @@ rocq makefile -f _CoqProject -o Makefile.gen
 make -f Makefile.gen
 ```
 
-This builds the 195 modules in `_CoqProject`, the foundational Stdlib-only layer.
+This builds the 206 modules in `_CoqProject`, the foundational Stdlib-only layer.
 Modules with external dependencies (Flocq), plus the Stdlib-only Phase
 3/4 modules built alongside them, live in `_CoqProject.full` and are
 built inside the container only (see below).

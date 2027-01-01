@@ -36,6 +36,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0   # the dashboard freshness step reads history
 
       - name: Run all corpus guardrails (make ci-guards)
         # Covers, in one fast pass (see the per-script headers for detail):
@@ -44,11 +46,18 @@ jobs:
         #   check_deferred_registry_sync doc <-> Admitted-registry drift
         #   validate-claims              verified-claims.md references resolve
         #   check_oracle_handrolled      hand-rolled float-kernel ratchet
-        #   check_md_prose_ratchet       net-non-positive .md prose vs base
+        #   (doc kinds / prose ratchet: own workflow, doc-kinds.yml)
+        #   check_cite_or_cut            #846: gated QED/QEX restatement cites its claimId
         #   hunt.py --selfcheck          RELATE_MATRIX token allowlist (no oracle)
         # The `rocq` job below no longer repeats these — this job is
         # the single source of the guardrail verdict on every PR and push.
         run: make ci-guards
+
+      - name: Dashboard freshness (warn only)
+        # Warns when the commit shown in the committed dashboard is behind HEAD
+        # for the dashboard's input paths (parsed from pages.yml).  Needs the
+        # full history, hence fetch-depth: 0 on the checkout above.
+        run: python3 scripts/gen_dashboard.py --check-freshness
 
   rocq:
     name: Build with Rocq ${{ matrix.rocq-version }}
@@ -241,6 +250,80 @@ jobs:
             .vo-manifest-theories
           key: theories-vo-${{ runner.os }}-${{ steps.rocqv.outputs.ver }}-${{ github.run_id }}
 
+  host-probes:
+    # Host-lane (Stdlib-only) Qed-claiming hunt probes in docs/h1-vacuity/
+    # that are off _CoqProject / _CoqProject.full. `rocq` builds only
+    # `_CoqProject`, and `rocq-flocq` smoke-compiles only the Flocq-lane
+    # probes (scripts/hunt_probe_smoke.sh), so without this job a green
+    # build said nothing about them. scripts/host_probe_smoke.sh builds the
+    # theories/ closure the probes import (some of it is only in
+    # `_CoqProject.full`), compiles the probes in dependency order under
+    # `-Q docs/h1-vacuity QedProbe`, and fails on any Print Assumptions
+    # axiom outside the Stdlib-Reals pair + functional_extensionality_dep,
+    # and on Admitted / Axiom in a probe's source.
+    #
+    # Same pinned toolchain image as `rocq`. No .vo cache: the closure is
+    # ~30 s and the probes ~2 min (QedAnalyticExport.v alone ~1 min of
+    # vm_compute), and a cold build keeps the verdict free of cache trust.
+    # Runs in parallel with the corpus builds, gated on the guardrails.
+    name: Host-lane hunt probes (docs/h1-vacuity)
+    needs: guards
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Compute toolchain tag (content-addressed by Dockerfile)
+        id: toolchain
+        # Same tag as the `rocq` / `rocq-flocq` jobs; GHCR names are lowercase.
+        run: |
+          echo "tag=df-$(sha256sum Dockerfile | cut -c1-16)" >> "$GITHUB_OUTPUT"
+          echo "TOOLCHAIN_IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/nts-proofs-toolchain" >> "$GITHUB_ENV"
+
+      - name: Log in to GHCR
+        continue-on-error: true
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pull toolchain image from GHCR
+        id: pull
+        run: |
+          if docker pull "$TOOLCHAIN_IMAGE:${{ steps.toolchain.outputs.tag }}"; then
+            docker tag "$TOOLCHAIN_IMAGE:${{ steps.toolchain.outputs.tag }}" nts-proofs-toolchain:ci
+            echo "hit=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "hit=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Docker Buildx
+        if: steps.pull.outputs.hit != 'true'
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build toolchain image (GHCR miss)
+        # Local only; publishing stays on `rocq-flocq`, on main.
+        if: steps.pull.outputs.hit != 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: toolchain
+          load: true
+          tags: nts-proofs-toolchain:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Compile host-lane probes + assumption gate
+        run: |
+          chmod -R a+rwX .
+          docker run --rm -v "$PWD:/workspace" -w /workspace \
+            nts-proofs-toolchain:ci \
+            bash -lc 'bash scripts/host_probe_smoke.sh'
+
   rocq-flocq:
     # Container-based build of the Flocq-dependent corpus
     # (`theories-flocq/`).  The host-runner `rocq` job above only builds
@@ -399,6 +482,27 @@ jobs:
             }
           sudo chown -R "$(id -u):$(id -g)" .
 
+      - name: klic-demo extraction is fresh and its audit is axiom-clean
+        # tools/klic-demo runs OCaml extracted from HotPixel_Q_exec.v.  Re-extract
+        # against the .vo just built and fail if the committed hotpixel_q.ml(i)
+        # drifted; re-run the demo's Print Assumptions probe and fail on any
+        # axiom outside the three allowlisted ones plus Flocq's classic (an
+        # Admitted would appear as an extra axiom).
+        run: |
+          chmod -R a+rwX .
+          docker run --rm -v "$PWD:/workspace" -w /workspace nts-proofs-flocq:ci \
+            bash -lc 'git config --global --add safe.directory /workspace &&
+                      bash tools/klic-demo/rocq/extract.sh &&
+                      bash tools/klic-demo/proof_audit/audit.sh'
+          sudo chown -R "$(id -u):$(id -g)" .
+          git diff --exit-code -- tools/klic-demo/ocaml/hotpixel_q.ml tools/klic-demo/ocaml/hotpixel_q.mli
+          bad=$(grep -vE '^( |$|#|== |Axioms:|Closed under the global context)' tools/klic-demo/proof_audit/print_assumptions.txt \
+                | grep -vE '^(ClassicalDedekindReals\.sig_forall_dec|ClassicalDedekindReals\.sig_not_dec|FunctionalExtensionality\.functional_extensionality_dep|Classical_Prop\.classic) :' || true)
+          if [ -n "$bad" ]; then echo "::error::unexpected assumptions:"; echo "$bad"; exit 1; fi
+          # one labelled block per `Print Assumptions` line in the probe
+          test "$(grep -c '^== ' tools/klic-demo/proof_audit/print_assumptions.txt)" \
+            -eq "$(grep -c '^Print Assumptions' tools/klic-demo/proof_audit/DemoAudit.v)"
+
       - name: Claim statements, elaborated (exact type, Print Assumptions, pinned elaborated statement)
         # Build-dependent half of scripts/check_claim_statements.py (the text
         # half runs in `make ci-guards`).  Per registered claim it compiles a
@@ -416,6 +520,18 @@ jobs:
             python3 scripts/check_claim_statements.py --elaborate
           sudo chown -R "$(id -u):$(id -g)" .
 
+      - name: Ledger claims vs Print Assumptions (verified-claims.md Ax / [cond])
+        # scripts/check_ledger_assumptions.py: every `Mod.v : name` in a
+        # `| file : theorem | Meaning | Ax |` row is Located in its module and
+        # its Print Assumptions compared with the row. A theorem resting on a
+        # non-allowlisted assumption must be tagged `[cond]`; the Ax cell may
+        # not under-state the axioms used. Same probe runner as above.
+        run: |
+          chmod -R a+rwX .
+          ROCQ_CMD="docker run --rm -v $PWD:/workspace -w /workspace nts-proofs-flocq:ci rocq" \
+            python3 scripts/check_ledger_assumptions.py
+          sudo chown -R "$(id -u):$(id -g)" .
+
       - name: Smoke hunt probes (docs/h1-vacuity)
         # Qed-claiming hunt probes live next to the H1 pair and are
         # evidence, not _CoqProject.full product modules.  Compile them
@@ -428,6 +544,18 @@ jobs:
             nts-proofs-flocq:ci \
             bash -lc 'bash scripts/hunt_probe_smoke.sh' \
             | tee /tmp/hunt_probe_smoke.log
+          sudo chown -R "$(id -u):$(id -g)" .
+
+      - name: Stage D carry_clean chain is headline-free
+        # The refuted fast_expansion_sum_strong_nonoverlap_headline is a
+        # Definition taken as a hypothesis, so Print Assumptions cannot see
+        # it.  Recompile the carry_clean Stage D chain in a scratch copy with
+        # the headline and every theorem that takes it deleted.
+        run: |
+          chmod -R a+rwX .
+          docker run --rm -v "$PWD:/workspace" -w /workspace \
+            nts-proofs-flocq:ci \
+            bash -lc 'bash scripts/check_stage_d_headline_free.sh'
           sudo chown -R "$(id -u):$(id -g)" .
 
       - name: Update per-file Print Assumptions chunks
@@ -464,3 +592,85 @@ jobs:
             .palog
             .vo-manifest
           key: vo-cache-${{ hashFiles('Dockerfile') }}-${{ github.run_id }}
+
+  rocqchk:
+    # Re-check the whole compiled corpus with rocqchk, the standalone kernel
+    # checker: it reads the .vo files and re-types every constant, so a tactic,
+    # plugin or elaboration bug that let a bad proof through fails here.  Then
+    # scripts/check_rocqchk_log.py fails on any axiom or unsafe flag in the
+    # loaded context that is not on its list.
+    #
+    # One single-threaded process over every module plus Stdlib and Flocq, about
+    # 11 minutes.  On a PR some .vo files come from an older run's cache; all of
+    # them are re-checked here.  The opam packages have their own rocqchk
+    # (package-matrix.yml).
+    name: rocqchk (whole corpus)
+    needs: rocq-flocq
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Restore the .vo files this run just built
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            theories/*.vo*
+            theories/*.glob
+            theories/.*.aux
+            theories-flocq/*.vo*
+            theories-flocq/*.glob
+            theories-flocq/.*.aux
+            .palog
+            .vo-manifest
+          key: vo-cache-${{ hashFiles('Dockerfile') }}-${{ github.run_id }}
+          fail-on-cache-miss: true
+
+      - name: Compute toolchain tag (content-addressed by Dockerfile)
+        id: toolchain
+        run: |
+          echo "tag=df-$(sha256sum Dockerfile | cut -c1-16)" >> "$GITHUB_OUTPUT"
+          echo "TOOLCHAIN_IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/nts-proofs-toolchain" >> "$GITHUB_ENV"
+
+      - name: Log in to GHCR
+        continue-on-error: true
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pull toolchain image from GHCR
+        id: pull
+        run: |
+          if docker pull "$TOOLCHAIN_IMAGE:${{ steps.toolchain.outputs.tag }}"; then
+            docker tag "$TOOLCHAIN_IMAGE:${{ steps.toolchain.outputs.tag }}" nts-proofs-flocq:ci
+            echo "hit=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "hit=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Docker Buildx
+        if: steps.pull.outputs.hit != 'true'
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build toolchain image (GHCR miss)
+        if: steps.pull.outputs.hit != 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: toolchain
+          load: true
+          tags: nts-proofs-flocq:ci
+          cache-from: type=gha
+
+      - name: rocqchk
+        run: |
+          set -o pipefail
+          docker run --rm -v "$PWD:/workspace:ro" -w /workspace \
+            nts-proofs-flocq:ci bash -lc 'bash scripts/rocqchk_corpus.sh' 2>&1 \
+            | tee /tmp/rocqchk.log
+          python3 scripts/check_rocqchk_log.py /tmp/rocqchk.log corpus

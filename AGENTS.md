@@ -1,3 +1,6 @@
+<!-- doc-kind: guide
+doc-kinds-sha256: b4a578f0beb80fd1a1ce4452722aebe6c696fc7409048444fd588d9bde0d53e8
+-->
 # Agent Instructions
 
 Baseline rules for AI agents working in this repository.
@@ -40,13 +43,13 @@ Adapted from [NetTopologySuite#875](https://github.com/NetTopologySuite/NetTopol
 - ADR-0007 is Accepted. First cook scope is chord–chord and
   circular–circular (`MkCirc`). Do not expand it to other egg classes
   unless a letter explicitly does.
-- Markdown ratchet: PRs may only **delete** `.md` prose, or **amend** so
-  net prose shrinks while content **diverges to MMF** (gate / ticket /
-  claim / fixture); table rows (`|` lines) are exempt. Net-positive `.md`
-  growth is forbidden unless the added path is an MMF ticket/bar artifact
-  that retires prose elsewhere in the same PR. No new essay docs; no
-  expanding CONTEXT/ADR/README for narrative filler. MMF shape:
-  [`docs/scout/map-opam-mmf-release-bar.md`](docs/scout/map-opam-mmf-release-bar.md).
+- Doc kinds (`scripts/check_doc_kinds.py`, required workflow, `make doc-kinds`): each `.md` opens with `<!-- doc-kind:
+  guide|ledger|finding -->`. Guides/ledgers: net ≤ 0 prose (exempt: header, `|` rows, ledger claim rows, thm13 `## Status
+  (date):`); each theorem anchor / `.v` reference resolves or is listed in `docs/doc-anchor-baseline.txt` (`dead` only shrinks).
+  Findings (scout, attacks, dated writeups): `date:`, `Provenance: <sha>`, `Theorems:`, SUMMARY/OUTCOME; immutable once
+  merged: new finding with `Supersedes: <old>`, plus `> Superseded-by: <new>` in the old. Ledger `[cond]`/Ax (0–4, no `C`) = `Print
+  Assumptions` (`check_ledger_assumptions.py`, blocking). Override: label `ratchet-override` + `Ratchet-Override-Reason:` in PR body.
+  A PR changing either script or doc-kinds.yml must reword this bullet (hash bump alone fails). Cite-or-cut (#846): cite `claimId`.
 
 ## Before finishing
 
